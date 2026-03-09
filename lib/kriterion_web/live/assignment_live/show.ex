@@ -6,16 +6,19 @@ defmodule KriterionWeb.AssignmentLive.Show do
 
   alias Kriterion.Assignments
   alias Kriterion.Artifacts
+  alias Kriterion.Candidates
 
   @doc """
-  Initializes the assignment show view with assignment data.
+  Initializes the assignment show view with assignment data and candidates.
   """
   def mount(%{"id" => id}, _session, socket) do
     assignment = Assignments.get_assignment!(id)
+    candidates = Candidates.list_candidates(assignment.id)
 
     {:ok,
      socket
      |> assign(:assignment, assignment)
+     |> assign(:candidates, candidates)
      |> assign(:page_title, assignment.title)
      |> assign(:active_tab, "overview")
      |> allow_upload(:spec, accept: ~w(.pdf .doc .docx .txt .md), max_entries: 1)
@@ -212,8 +215,77 @@ defmodule KriterionWeb.AssignmentLive.Show do
 
               <% "candidates" -> %>
                 <div>
-                  <h3 class="text-lg font-semibold text-slate-900 mb-4">Candidates</h3>
-                  <p class="text-slate-600">Candidate management coming soon...</p>
+                  <div class="flex items-center justify-between mb-6">
+                    <div>
+                      <h3 class="text-lg font-semibold text-slate-900">Candidates</h3>
+                      <p class="text-sm text-slate-600 mt-1">
+                        {@candidates |> length()} candidate(s) in this assignment
+                      </p>
+                    </div>
+                    <button
+                      phx-click="new_candidate"
+                      class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md transition-colors"
+                    >
+                      Add Candidate
+                    </button>
+                  </div>
+
+                  <%= if @candidates == [] do %>
+                    <div class="text-center py-12 bg-slate-50 rounded-lg border-2 border-dashed border-slate-200">
+                      <div class="inline-flex items-center justify-center w-16 h-16 bg-slate-100 rounded-full mb-4">
+                        <.icon name="hero-user-plus" class="w-8 h-8 text-slate-400" />
+                      </div>
+                      <h4 class="text-lg font-semibold text-slate-900 mb-2">No candidates yet</h4>
+                      <p class="text-sm text-slate-600 mb-4">
+                        Add your first candidate to start the evaluation process
+                      </p>
+                      <button
+                        phx-click="new_candidate"
+                        class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md transition-colors"
+                      >
+                        Add First Candidate
+                      </button>
+                    </div>
+                  <% else %>
+                    <div class="space-y-3">
+                      <%= for candidate <- @candidates do %>
+                        <div class="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg hover:shadow-md transition-shadow">
+                          <div class="flex items-center gap-4">
+                            <div class="flex items-center justify-center w-10 h-10 bg-blue-100 rounded-full">
+                              <.icon name="hero-user" class="w-6 h-6 text-blue-600" />
+                            </div>
+                            <div>
+                              <h4 class="font-medium text-slate-900">{candidate.display_name}</h4>
+                              <div class="flex items-center gap-3 mt-1">
+                                <span class={"inline-flex px-2 py-0.5 text-xs font-medium rounded-full #{candidate_status_color(candidate.status)}"}>
+                                  {String.capitalize(candidate.status)}
+                                </span>
+                                <span class="text-xs text-slate-500">
+                                  Added {format_date(candidate.inserted_at)}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="flex items-center gap-2">
+                            <button
+                              phx-click="view_candidate"
+                              phx-value-id={candidate.id}
+                              class="px-3 py-1.5 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                            >
+                              View
+                            </button>
+                            <button
+                              phx-click="delete_candidate"
+                              phx-value-id={candidate.id}
+                              class="px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      <% end %>
+                    </div>
+                  <% end %>
                 </div>
             <% end %>
           </div>
@@ -290,6 +362,31 @@ defmodule KriterionWeb.AssignmentLive.Show do
     {:noreply, push_navigate(socket, to: ~p"/unlock")}
   end
 
+  def handle_event("new_candidate", _, socket) do
+    {:noreply, push_navigate(socket, to: ~p"/assignments/#{socket.assigns.assignment.id}/candidates/new")}
+  end
+
+  def handle_event("view_candidate", %{"id" => id}, socket) do
+    {:noreply, push_navigate(socket, to: ~p"/assignments/#{socket.assigns.assignment.id}/candidates/#{id}")}
+  end
+
+  def handle_event("delete_candidate", %{"id" => id}, socket) do
+    candidate = Candidates.get_candidate!(id)
+
+    case Candidates.delete_candidate(candidate) do
+      {:ok, _} ->
+        candidates = Candidates.list_candidates(socket.assigns.assignment.id)
+
+        {:noreply,
+         socket
+         |> assign(:candidates, candidates)
+         |> put_flash(:info, "Candidate deleted successfully")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Could not delete candidate")}
+    end
+  end
+
   defp tab_class(active_tab, tab) do
     base = "px-4 py-3 text-sm font-medium border-b-2 transition-colors"
 
@@ -304,6 +401,12 @@ defmodule KriterionWeb.AssignmentLive.Show do
   defp status_badge_color("draft"), do: "bg-amber-50 text-amber-700 border border-amber-200"
   defp status_badge_color("closed"), do: "bg-slate-100 text-slate-700 border border-slate-200"
   defp status_badge_color(_), do: "bg-slate-100 text-slate-700 border border-slate-200"
+
+  defp candidate_status_color("pending"), do: "bg-slate-100 text-slate-700"
+  defp candidate_status_color("analyzing"), do: "bg-blue-100 text-blue-700"
+  defp candidate_status_color("analyzed"), do: "bg-emerald-100 text-emerald-700"
+  defp candidate_status_color("rejected"), do: "bg-red-100 text-red-700"
+  defp candidate_status_color(_), do: "bg-slate-100 text-slate-700"
 
   defp format_date(%NaiveDateTime{} = naive_dt) do
     datetime = DateTime.from_naive!(naive_dt, "Etc/UTC")
