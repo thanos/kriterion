@@ -7,11 +7,13 @@ defmodule KriterionWeb.AssignmentLive.Index do
   """
   use KriterionWeb, :live_view
 
+  alias Kriterion.Assignments
+
   @doc """
-  Initializes the assignments index with empty list and default filter.
+  Initializes the assignments index, loads assignments based on filter.
   """
   def mount(_params, _session, socket) do
-    assignments = []
+    assignments = load_assignments("active")
 
     {:ok,
      socket
@@ -91,7 +93,7 @@ defmodule KriterionWeb.AssignmentLive.Index do
             </p>
           </div>
 
-          <button class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md transition-colors">
+          <button class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md transition-colors" phx-click="new_assignment">
             <.icon name="hero-plus" class="w-5 h-5" />
             New Assignment
           </button>
@@ -163,7 +165,7 @@ defmodule KriterionWeb.AssignmentLive.Index do
             <p class="text-sm text-slate-600 mb-6 max-w-md mx-auto">
               Create your first assignment to start evaluating candidates with AI-assisted analysis.
             </p>
-            <button class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md transition-colors">
+            <button class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md transition-colors" phx-click="new_assignment">
               <.icon name="hero-plus" class="w-5 h-5" />
               Create First Assignment
             </button>
@@ -174,49 +176,46 @@ defmodule KriterionWeb.AssignmentLive.Index do
               <div class="bg-white rounded-lg border border-slate-200 shadow-sm hover:shadow-md transition-shadow p-6">
                 <div class="flex items-start justify-between mb-3">
                   <div class="flex items-center gap-3">
-                    <div class="w-2 h-2 bg-emerald-500 rounded-full"></div>
+                    <div class={"w-2 h-2 rounded-full #{status_color(assignment.status)}"}></div>
                     <h3 class="text-lg font-semibold text-slate-900">
                       {assignment.title}
                     </h3>
                   </div>
-                  <button class="p-1.5 hover:bg-slate-100 rounded-md transition-colors">
-                    <.icon name="hero-ellipsis-horizontal" class="w-5 h-5 text-slate-600" />
-                  </button>
+                  <span class={"inline-flex px-2.5 py-1 text-xs font-medium rounded-full #{status_badge_color(assignment.status)}"}>
+                    {String.capitalize(assignment.status)}
+                  </span>
                 </div>
+
+                <%= if assignment.description do %>
+                  <p class="text-sm text-slate-600 mb-4 line-clamp-2">
+                    {assignment.description}
+                  </p>
+                <% end %>
 
                 <div class="flex items-center gap-4 text-sm text-slate-600 mb-4">
                   <span class="flex items-center gap-1.5">
-                    <.icon name="hero-users" class="w-4 h-4" />
-                    {assignment.candidate_count} candidates
+                    <.icon name="hero-briefcase" class="w-4 h-4" />
+                    {assignment.domain_type}
                   </span>
                   <span class="flex items-center gap-1.5">
                     <.icon name="hero-clock" class="w-4 h-4" />
-                    Last updated {assignment.last_updated}
-                  </span>
-                </div>
-
-                <div class="flex items-center gap-2 mb-4">
-                  <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div class="h-full bg-blue-600 rounded-full" style={"width: #{assignment.progress}%"}></div>
-                  </div>
-                  <span class="text-xs font-medium text-slate-600">
-                    {assignment.status_text}
+                    {format_date(assignment.updated_at)}
                   </span>
                 </div>
 
                 <div class="flex items-center gap-2">
-                  <a
-                    href={~p"/assignments/#{assignment.id}"}
+                  <.link
+                    navigate={~p"/assignments/#{assignment.id}"}
                     class="px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
                   >
                     View
-                  </a>
-                  <button class="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-md transition-colors">
-                    Rankings
-                  </button>
-                  <button class="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-md transition-colors">
-                    Add Candidate
-                  </button>
+                  </.link>
+                  <.link
+                    navigate={~p"/assignments/#{assignment.id}/edit"}
+                    class="px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 rounded-md transition-colors"
+                  >
+                    Edit
+                  </.link>
                 </div>
               </div>
             <% end %>
@@ -227,12 +226,54 @@ defmodule KriterionWeb.AssignmentLive.Index do
     """
   end
 
-  def handle_event("filter", %{"filter" => filter}, socket) do
-    {:noreply, assign(socket, :filter, filter)}
+  @doc """
+  Handles navigation to new assignment form.
+  """
+  def handle_event("new_assignment", _, socket) do
+    {:noreply, push_navigate(socket, to: ~p"/assignments/new")}
   end
 
+  @doc """
+  Handles filter button clicks to update the active filter and reload assignments.
+  """
+  def handle_event("filter", %{"filter" => filter}, socket) do
+    assignments = load_assignments(filter)
+    {:noreply, socket |> assign(:filter, filter) |> assign(:assignments, assignments)}
+  end
+
+  @doc """
+  Handles lock button click to redirect to unlock screen.
+  """
   def handle_event("lock", _, socket) do
     {:noreply, push_navigate(socket, to: ~p"/unlock")}
+  end
+
+  defp load_assignments("all"), do: Assignments.list_assignments()
+  defp load_assignments(status), do: Assignments.list_assignments_by_status(status)
+
+  defp status_color("active"), do: "bg-emerald-500"
+  defp status_color("draft"), do: "bg-amber-500"
+  defp status_color("closed"), do: "bg-slate-400"
+  defp status_color(_), do: "bg-slate-400"
+
+  defp status_badge_color("active"), do: "bg-emerald-50 text-emerald-700 border border-emerald-200"
+  defp status_badge_color("draft"), do: "bg-amber-50 text-amber-700 border border-amber-200"
+  defp status_badge_color("closed"), do: "bg-slate-100 text-slate-700 border border-slate-200"
+  defp status_badge_color(_), do: "bg-slate-100 text-slate-700 border border-slate-200"
+
+  defp format_date(%NaiveDateTime{} = naive_dt) do
+    datetime = DateTime.from_naive!(naive_dt, "Etc/UTC")
+    format_date(datetime)
+  end
+
+  defp format_date(%DateTime{} = datetime) do
+    case DateTime.diff(DateTime.utc_now(), datetime, :second) do
+      diff when diff < 60 -> "just now"
+      diff when diff < 3600 -> "#{div(diff, 60)}m ago"
+      diff when diff < 86400 -> "#{div(diff, 3600)}h ago"
+      diff when diff < 604800 -> "#{div(diff, 86400)}d ago"
+      _ -> Calendar.strftime(datetime, "%b %d, %Y")
+    end
   end
 end
 # Documentation added inline

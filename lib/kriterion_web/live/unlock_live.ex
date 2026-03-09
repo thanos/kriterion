@@ -94,15 +94,12 @@ defmodule KriterionWeb.UnlockLive do
   end
 
   @doc """
-  Toggles password visibility between hidden and visible states.
+  Handles user interactions including password visibility toggle and unlock submission.
   """
   def handle_event("toggle_password", _, socket) do
     {:noreply, assign(socket, show_password: !socket.assigns.show_password)}
   end
 
-  @doc """
-  Handles unlock form submission and password verification.
-  """
   def handle_event("unlock", %{"password" => password}, socket) do
     case Kriterion.Security.unlock(password) do
       {:ok, _} ->

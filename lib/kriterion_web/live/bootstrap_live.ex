@@ -123,7 +123,7 @@ defmodule KriterionWeb.BootstrapLive do
   end
 
   @doc """
-  Handles form validation and updates password strength indicator.
+  Handles form events including validation and setup submission.
   """
   def handle_event("validate", params, socket) do
     password = params["master_password"] || ""
@@ -131,9 +131,6 @@ defmodule KriterionWeb.BootstrapLive do
     {:noreply, assign(socket, password_strength: strength, error: nil)}
   end
 
-  @doc """
-  Handles setup form submission with password validation.
-  """
   def handle_event("setup", params, socket) do
     master_password = params["master_password"]
     confirm_password = params["confirm_password"]

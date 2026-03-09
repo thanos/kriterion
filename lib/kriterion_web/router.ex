@@ -20,7 +20,9 @@ defmodule KriterionWeb.Router do
     live "/", AssignmentLive.Index
     live "/bootstrap", BootstrapLive
     live "/unlock", UnlockLive
+    live "/assignments/new", AssignmentLive.New
     live "/assignments/:id", AssignmentLive.Show
+    live "/assignments/:id/edit", AssignmentLive.Edit
     live "/rankings", RankingLive.Index
     live "/audit", AuditLive.Index
   end

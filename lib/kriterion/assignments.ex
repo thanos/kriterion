@@ -1,0 +1,168 @@
+defmodule Kriterion.Assignments do
+  @moduledoc """
+  The Assignments context handles creation, management, and querying of assignments.
+
+  Assignments are evaluation workspaces that contain specifications, context artifacts,
+  and candidate submissions. This context provides functions for CRUD operations,
+  filtering, cloning, and status management.
+  """
+
+  import Ecto.Query, warn: false
+  alias Kriterion.Repo
+  alias Kriterion.Assignments.Assignment
+
+  @doc """
+  Returns the list of assignments.
+
+  ## Examples
+
+      iex> list_assignments()
+      [%Assignment{}, ...]
+
+  """
+  @spec list_assignments() :: [Assignment.t()]
+  def list_assignments do
+    Repo.all(Assignment)
+  end
+
+  @doc """
+  Returns the list of assignments filtered by status.
+
+  ## Examples
+
+      iex> list_assignments_by_status("active")
+      [%Assignment{status: "active"}, ...]
+
+  """
+  @spec list_assignments_by_status(String.t()) :: [Assignment.t()]
+  def list_assignments_by_status(status) do
+    from(a in Assignment, where: a.status == ^status, order_by: [desc: a.updated_at])
+    |> Repo.all()
+  end
+
+  @doc """
+  Gets a single assignment.
+
+  Raises `Ecto.NoResultsError` if the Assignment does not exist.
+
+  ## Examples
+
+      iex> get_assignment!(123)
+      %Assignment{}
+
+      iex> get_assignment!(456)
+      ** (Ecto.NoResultsError)
+
+  """
+  @spec get_assignment!(integer()) :: Assignment.t()
+  def get_assignment!(id), do: Repo.get!(Assignment, id)
+
+  @doc """
+  Creates an assignment.
+
+  ## Examples
+
+      iex> create_assignment(%{title: "Senior Engineer"})
+      {:ok, %Assignment{}}
+
+      iex> create_assignment(%{title: nil})
+      {:error, %Ecto.Changeset{}}
+
+  """
+  @spec create_assignment(map()) :: {:ok, Assignment.t()} | {:error, Ecto.Changeset.t()}
+  def create_assignment(attrs \\ %{}) do
+    %Assignment{}
+    |> Assignment.changeset(attrs)
+    |> Repo.insert()
+  end
+
+  @doc """
+  Updates an assignment.
+
+  ## Examples
+
+      iex> update_assignment(assignment, %{title: "Updated Title"})
+      {:ok, %Assignment{}}
+
+      iex> update_assignment(assignment, %{title: nil})
+      {:error, %Ecto.Changeset{}}
+
+  """
+  @spec update_assignment(Assignment.t(), map()) ::
+          {:ok, Assignment.t()} | {:error, Ecto.Changeset.t()}
+  def update_assignment(%Assignment{} = assignment, attrs) do
+    assignment
+    |> Assignment.changeset(attrs)
+    |> Repo.update()
+  end
+
+  @doc """
+  Deletes an assignment.
+
+  ## Examples
+
+      iex> delete_assignment(assignment)
+      {:ok, %Assignment{}}
+
+      iex> delete_assignment(assignment)
+      {:error, %Ecto.Changeset{}}
+
+  """
+  @spec delete_assignment(Assignment.t()) :: {:ok, Assignment.t()} | {:error, Ecto.Changeset.t()}
+  def delete_assignment(%Assignment{} = assignment) do
+    Repo.delete(assignment)
+  end
+
+  @doc """
+  Returns an `%Ecto.Changeset{}` for tracking assignment changes.
+
+  ## Examples
+
+      iex> change_assignment(assignment)
+      %Ecto.Changeset{data: %Assignment{}}
+
+  """
+  @spec change_assignment(Assignment.t(), map()) :: Ecto.Changeset.t()
+  def change_assignment(%Assignment{} = assignment, attrs \\ %{}) do
+    Assignment.changeset(assignment, attrs)
+  end
+
+  @doc """
+  Clones an assignment with optional attribute overrides.
+
+  ## Examples
+
+      iex> clone_assignment(assignment, %{title: "Cloned Assignment"})
+      {:ok, %Assignment{}}
+
+  """
+  @spec clone_assignment(Assignment.t(), map()) ::
+          {:ok, Assignment.t()} | {:error, Ecto.Changeset.t()}
+  def clone_assignment(%Assignment{} = source_assignment, attrs \\ %{}) do
+    source_assignment
+    |> Map.from_struct()
+    |> Map.drop([:id, :inserted_at, :updated_at, :__meta__])
+    |> Map.put(:cloned_from_assignment_id, source_assignment.id)
+    |> Map.put(:status, "draft")
+    |> Map.merge(attrs)
+    |> create_assignment()
+  end
+
+  @doc """
+  Archives an assignment by setting its status to closed.
+
+  ## Examples
+
+      iex> archive_assignment(assignment)
+      {:ok, %Assignment{status: "closed"}}
+
+  """
+  @spec archive_assignment(Assignment.t()) ::
+          {:ok, Assignment.t()} | {:error, Ecto.Changeset.t()}
+  def archive_assignment(%Assignment{} = assignment) do
+    update_assignment(assignment, %{
+      status: "closed",
+      closed_at: DateTime.utc_now() |> DateTime.truncate(:second)
+    })
+  end
+end
