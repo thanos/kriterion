@@ -1,0 +1,89 @@
+<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100">
+  <div class="w-full max-w-md mx-4">
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-2xl mb-4">
+        <.icon name="hero-shield-check" class="w-10 h-10 text-white" />
+      </div>
+      <h1 class="text-3xl font-bold text-slate-900 tracking-tight mb-2">
+        Kriterion
+      </h1>
+      <p class="text-sm text-slate-600">
+        Secure Evaluation Platform
+      </p>
+    </div>
+
+    <div class="bg-white rounded-lg shadow-xl border border-slate-200 p-8">
+      <div class="mb-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-amber-50 border border-amber-200 rounded-full mb-4">
+          <.icon name="hero-exclamation-triangle" class="w-4 h-4 text-amber-600" />
+          <span class="text-xs font-medium text-amber-900">Initial Setup Required</span>
+        </div>
+        <h2 class="text-xl font-semibold text-slate-900 mb-2">
+          Welcome to Kriterion
+        </h2>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          Create your master password to secure encrypted artifacts and analysis data. This password will be required to unlock the application.
+        </p>
+      </div>
+
+      <form phx-submit="setup" class="space-y-4">
+        <div>
+          <label for="master_password" class="block text-xs font-medium text-slate-700 uppercase tracking-wide mb-1.5">
+            Master Password
+          </label>
+          <input
+            type="password"
+            name="master_password"
+            id="master_password"
+            required
+            class="w-full px-4 py-2.5 border-2 border-slate-300 rounded-md focus:border-blue-500 focus:ring-0 transition-colors text-sm"
+            placeholder="Enter a strong password"
+          />
+        </div>
+
+        <div>
+          <label for="confirm_password" class="block text-xs font-medium text-slate-700 uppercase tracking-wide mb-1.5">
+            Confirm Password
+          </label>
+          <input
+            type="password"
+            name="confirm_password"
+            id="confirm_password"
+            required
+            class="w-full px-4 py-2.5 border-2 border-slate-300 rounded-md focus:border-blue-500 focus:ring-0 transition-colors text-sm"
+            placeholder="Confirm your password"
+          />
+        </div>
+
+        <div class="pt-2">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 rounded-full" style="width: 80%"></div>
+            </div>
+            <span class="text-xs font-medium text-emerald-600">Strong</span>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+        >
+          Complete Setup
+        </button>
+      </form>
+
+      <div class="mt-6 pt-6 border-t border-slate-200">
+        <div class="flex items-start gap-2 text-xs text-slate-600">
+          <.icon name="hero-information-circle" class="w-4 h-4 text-slate-400 mt-0.5 flex-shrink-0" />
+          <p class="leading-relaxed">
+            Your master password cannot be recovered. Store it securely in a password manager.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 text-center text-xs text-slate-500">
+      <p>Kriterion v0.1.0 • Secure by Design</p>
+    </div>
+  </div>
+</div>
