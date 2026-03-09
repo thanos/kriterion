@@ -53,11 +53,23 @@ defmodule Kriterion.Artifacts do
   def create_artifact(attrs) do
     with {:ok, file_data} <- prepare_file_data(attrs),
          {:ok, storage_key} <- store_file(file_data),
-         artifact_attrs <- build_artifact_attrs(file_data, storage_key, attrs) do
-      %Artifact{}
-      |> Artifact.changeset(artifact_attrs)
-      |> Repo.insert()
+         artifact_attrs <- build_artifact_attrs(file_data, storage_key, attrs),
+         {:ok, artifact} <- insert_artifact(artifact_attrs) do
+      enqueue_extraction(artifact)
+      {:ok, artifact}
     end
+  end
+
+  defp insert_artifact(attrs) do
+    %Artifact{}
+    |> Artifact.changeset(attrs)
+    |> Repo.insert()
+  end
+
+  defp enqueue_extraction(artifact) do
+    %{artifact_id: artifact.id}
+    |> Kriterion.Workers.ArtifactExtractWorker.new()
+    |> Oban.insert()
   end
 
   @doc """

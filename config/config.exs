@@ -63,3 +63,14 @@ config :phoenix, :json_library, Jason
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"
+
+config :kriterion, Oban,
+  engine: Oban.Engines.Basic,
+  queues: [
+    artifacts: 10,
+    extraction: 5,
+    analysis: 3,
+    ranking: 2,
+    maintenance: 1
+  ],
+  repo: Kriterion.Repo

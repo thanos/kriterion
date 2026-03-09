@@ -12,9 +12,8 @@ defmodule Kriterion.Application do
       Kriterion.Repo,
       {DNSCluster, query: Application.get_env(:kriterion, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Kriterion.PubSub},
-      # Start a worker by calling: Kriterion.Worker.start_link(arg)
-      # {Kriterion.Worker, arg},
-      # Start to serve requests, typically the last entry
+      {Finch, name: Kriterion.Finch},
+      {Oban, Application.fetch_env!(:kriterion, Oban)},
       KriterionWeb.Endpoint
     ]
 
