@@ -49,7 +49,7 @@ defmodule Kriterion.Artifacts do
       {:ok, %Artifact{}}
 
   """
-  @spec create_artifact(map()) :: {:ok, Artifact.t()} | {:error, Ecto.Changeset.t()}
+  @spec create_artifact(map()) :: {:ok, Artifact.t()} | {:error, Ecto.Changeset.t() | atom() | String.t()}
   def create_artifact(attrs) do
     with {:ok, file_data} <- prepare_file_data(attrs),
          {:ok, storage_key} <- store_file(file_data),
@@ -57,6 +57,15 @@ defmodule Kriterion.Artifacts do
          {:ok, artifact} <- insert_artifact(artifact_attrs) do
       enqueue_extraction(artifact)
       {:ok, artifact}
+    else
+      {:error, changeset} = error when is_struct(changeset, Ecto.Changeset) ->
+        error
+
+      {:error, reason} ->
+        {:error, reason}
+
+      error ->
+        {:error, :artifact_creation_failed}
     end
   end
 
@@ -127,17 +136,27 @@ defmodule Kriterion.Artifacts do
   end
 
   defp prepare_file_data(%{upload: upload}) do
-    {:ok, %{
-      path: upload.path,
-      filename: upload.filename,
-      content_type: upload.content_type
-    }}
+    if File.exists?(upload.path) do
+      {:ok, %{
+        path: upload.path,
+        filename: upload.filename,
+        content_type: upload.content_type
+      }}
+    else
+      {:error, :file_not_found}
+    end
   end
 
   defp prepare_file_data(%{path: path, filename: filename}) do
-    content_type = MIME.from_path(filename)
-    {:ok, %{path: path, filename: filename, content_type: content_type}}
+    if File.exists?(path) do
+      content_type = MIME.from_path(filename)
+      {:ok, %{path: path, filename: filename, content_type: content_type}}
+    else
+      {:error, :file_not_found}
+    end
   end
+
+  defp prepare_file_data(_), do: {:error, :invalid_file_data}
 
   defp store_file(file_data) do
     with {:ok, content} <- File.read(file_data.path),
@@ -148,6 +167,9 @@ defmodule Kriterion.Artifacts do
          file_path <- get_artifact_path(storage_key),
          :ok <- File.write(file_path, encrypted_content) do
       {:ok, storage_key}
+    else
+      {:error, reason} -> {:error, reason}
+      error -> {:error, :storage_failed}
     end
   end
 

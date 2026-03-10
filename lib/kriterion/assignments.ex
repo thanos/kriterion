@@ -187,7 +187,6 @@ defmodule Kriterion.Assignments do
       closed_at: DateTime.utc_now() |> DateTime.truncate(:second)
     })
   end
-end
 
   @doc """
   Links a specification artifact to an assignment.
@@ -247,3 +246,4 @@ end
     )
     |> Repo.all()
   end
+end
