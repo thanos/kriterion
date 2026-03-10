@@ -14,11 +14,15 @@ defmodule KriterionWeb.AssignmentLive.Show do
   def mount(%{"id" => id}, _session, socket) do
     assignment = Assignments.get_assignment!(id)
     candidates = Candidates.list_candidates(assignment.id)
+    specs = Assignments.list_assignment_specs(assignment.id)
+    context_artifacts = Assignments.list_assignment_context_artifacts(assignment.id)
 
     {:ok,
      socket
      |> assign(:assignment, assignment)
      |> assign(:candidates, candidates)
+     |> assign(:specs, specs)
+     |> assign(:context_artifacts, context_artifacts)
      |> assign(:current_user, socket.assigns.current_scope.user)
      |> assign(:page_title, assignment.title)
      |> assign(:active_tab, "overview")
@@ -334,13 +338,21 @@ defmodule KriterionWeb.AssignmentLive.Show do
             kind: "spec"
           })
 
+        {:ok, _spec} = Assignments.add_spec_to_assignment(
+          socket.assigns.assignment.id,
+          artifact.id
+        )
+
         {:ok, artifact}
       end)
 
     case uploaded_files do
       [_artifact | _] ->
+        specs = Assignments.list_assignment_specs(socket.assigns.assignment.id)
+        
         {:noreply,
          socket
+         |> assign(:specs, specs)
          |> put_flash(:info, "Specification uploaded successfully")
          |> assign(:active_tab, "overview")}
 
@@ -359,11 +371,20 @@ defmodule KriterionWeb.AssignmentLive.Show do
             kind: "context"
           })
 
+        {:ok, _context} = Assignments.add_context_to_assignment(
+          socket.assigns.assignment.id,
+          artifact.id,
+          "general"
+        )
+
         {:ok, artifact}
       end)
 
+    context_artifacts = Assignments.list_assignment_context_artifacts(socket.assigns.assignment.id)
+
     {:noreply,
      socket
+     |> assign(:context_artifacts, context_artifacts)
      |> put_flash(:info, "#{length(uploaded_files)} context file(s) uploaded successfully")
      |> assign(:active_tab, "overview")}
   end

@@ -188,3 +188,62 @@ defmodule Kriterion.Assignments do
     })
   end
 end
+
+  @doc """
+  Links a specification artifact to an assignment.
+  """
+  def add_spec_to_assignment(assignment_id, artifact_id) do
+    alias Kriterion.Assignments.AssignmentSpec
+    
+    %AssignmentSpec{}
+    |> AssignmentSpec.changeset(%{
+      assignment_id: assignment_id,
+      artifact_id: artifact_id,
+      active: true
+    })
+    |> Repo.insert()
+  end
+
+  @doc """
+  Links a context artifact to an assignment.
+  """
+  def add_context_to_assignment(assignment_id, artifact_id, category \\ "general") do
+    alias Kriterion.Assignments.AssignmentContextArtifact
+    
+    %AssignmentContextArtifact{}
+    |> AssignmentContextArtifact.changeset(%{
+      assignment_id: assignment_id,
+      artifact_id: artifact_id,
+      category: category,
+      active: true
+    })
+    |> Repo.insert()
+  end
+
+  @doc """
+  Gets all active spec artifacts for an assignment.
+  """
+  def list_assignment_specs(assignment_id) do
+    alias Kriterion.Assignments.AssignmentSpec
+    
+    from(s in AssignmentSpec,
+      where: s.assignment_id == ^assignment_id and s.active == true,
+      preload: [:artifact],
+      order_by: [desc: s.inserted_at]
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Gets all active context artifacts for an assignment.
+  """
+  def list_assignment_context_artifacts(assignment_id) do
+    alias Kriterion.Assignments.AssignmentContextArtifact
+    
+    from(c in AssignmentContextArtifact,
+      where: c.assignment_id == ^assignment_id and c.active == true,
+      preload: [:artifact],
+      order_by: [desc: c.inserted_at]
+    )
+    |> Repo.all()
+  end
