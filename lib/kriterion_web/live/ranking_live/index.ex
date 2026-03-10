@@ -1,4 +1,7 @@
 defmodule KriterionWeb.RankingLive.Index do
+  @moduledoc """
+  LiveView for the rankings dashboard.
+  """
   use KriterionWeb, :live_view
 
   def mount(_params, _session, socket) do
@@ -8,7 +11,7 @@ defmodule KriterionWeb.RankingLive.Index do
   def render(assigns) do
     ~H"""
     <div class="min-h-screen bg-slate-50">
-      <.app_header current_page="rankings" />
+      <.app_header current_page="rankings" current_user={@current_user} />
 
       <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h2 class="text-2xl font-bold text-slate-900 tracking-tight mb-6">
@@ -20,9 +23,5 @@ defmodule KriterionWeb.RankingLive.Index do
       </main>
     </div>
     """
-  end
-
-  def handle_event("lock", _, socket) do
-    {:noreply, push_navigate(socket, to: ~p"/unlock")}
   end
 end

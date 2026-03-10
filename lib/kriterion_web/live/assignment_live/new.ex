@@ -16,13 +16,14 @@ defmodule KriterionWeb.AssignmentLive.New do
     {:ok,
      socket
      |> assign(:page_title, "New Assignment")
+     |> assign(:current_user, socket.assigns.current_scope.user)
      |> assign(:form, to_form(changeset))}
   end
 
   def render(assigns) do
     ~H"""
     <div class="min-h-screen bg-slate-50">
-      <.app_header current_page="assignments" />
+      <.app_header current_page="assignments" current_user={@current_user} />
 
       <main class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="mb-6">
@@ -118,6 +119,7 @@ defmodule KriterionWeb.AssignmentLive.New do
   Handles form submission to create assignment.
   """
   def handle_event("save", %{"assignment" => assignment_params}, socket) do
+    assignment_params = Map.put(assignment_params, "user_id", socket.assigns.current_scope.user.id)
     case Assignments.create_assignment(assignment_params) do
       {:ok, assignment} ->
         {:noreply,
@@ -130,7 +132,4 @@ defmodule KriterionWeb.AssignmentLive.New do
     end
   end
 
-  def handle_event("lock", _, socket) do
-    {:noreply, push_navigate(socket, to: ~p"/unlock")}
-  end
 end

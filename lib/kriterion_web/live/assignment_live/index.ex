@@ -13,74 +13,21 @@ defmodule KriterionWeb.AssignmentLive.Index do
   Initializes the assignments index, loads assignments based on filter.
   """
   def mount(_params, _session, socket) do
-    assignments = load_assignments("active")
+    user_id = socket.assigns.current_scope.user.id
+    assignments = load_assignments(user_id, "active")
 
     {:ok,
      socket
      |> assign(:assignments, assignments)
      |> assign(:filter, "active")
+     |> assign(:current_user, socket.assigns.current_scope.user)
      |> assign(:page_title, "Assignments")}
   end
 
   def render(assigns) do
     ~H"""
     <div class="min-h-screen bg-slate-50">
-      <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="flex items-center justify-between h-16">
-            <div class="flex items-center gap-8">
-              <div class="flex items-center gap-3">
-                <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                  <.icon name="hero-shield-check" class="w-5 h-5 text-white" />
-                </div>
-                <h1 class="text-xl font-bold text-slate-900 tracking-tight">
-                  Kriterion
-                </h1>
-              </div>
-
-              <nav class="hidden md:flex items-center gap-1">
-                <a
-                  href={~p"/"}
-                  class="px-4 py-2 text-sm font-medium text-blue-600 bg-blue-50 rounded-md"
-                >
-                  Assignments
-                </a>
-                <a
-                  href={~p"/rankings"}
-                  class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
-                >
-                  Rankings
-                </a>
-                <a
-                  href={~p"/audit"}
-                  class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
-                >
-                  Audit Log
-                </a>
-              </nav>
-            </div>
-
-            <div class="flex items-center gap-3">
-              <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-full">
-                <.icon name="hero-lock-open" class="w-4 h-4 text-emerald-600" />
-                <span class="text-xs font-medium text-emerald-900">Unlocked</span>
-              </div>
-
-              <button class="p-2 hover:bg-slate-100 rounded-md transition-colors">
-                <.icon name="hero-cog-6-tooth" class="w-5 h-5 text-slate-600" />
-              </button>
-
-              <button
-                phx-click="lock"
-                class="p-2 hover:bg-red-50 rounded-md transition-colors group"
-                title="Lock Application"
-              >
-                <.icon name="hero-lock-closed" class="w-5 h-5 text-slate-600 group-hover:text-red-600" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+      <.app_header current_page="assignments" current_user={@current_user} />
 
       <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="flex items-center justify-between mb-6">
@@ -237,19 +184,13 @@ defmodule KriterionWeb.AssignmentLive.Index do
   Handles filter button clicks to update the active filter and reload assignments.
   """
   def handle_event("filter", %{"filter" => filter}, socket) do
-    assignments = load_assignments(filter)
+    user_id = socket.assigns.current_user.id
+    assignments = load_assignments(user_id, filter)
     {:noreply, socket |> assign(:filter, filter) |> assign(:assignments, assignments)}
   end
 
-  @doc """
-  Handles lock button click to redirect to unlock screen.
-  """
-  def handle_event("lock", _, socket) do
-    {:noreply, push_navigate(socket, to: ~p"/unlock")}
-  end
-
-  defp load_assignments("all"), do: Assignments.list_assignments()
-  defp load_assignments(status), do: Assignments.list_assignments_by_status(status)
+  defp load_assignments(user_id, "all"), do: Assignments.list_assignments(user_id)
+  defp load_assignments(user_id, status), do: Assignments.list_assignments_by_status(user_id, status)
 
   defp status_color("active"), do: "bg-emerald-500"
   defp status_color("draft"), do: "bg-amber-500"

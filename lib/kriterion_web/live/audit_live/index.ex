@@ -1,4 +1,7 @@
 defmodule KriterionWeb.AuditLive.Index do
+  @moduledoc """
+  LiveView for the audit log viewer.
+  """
   use KriterionWeb, :live_view
 
   def mount(_params, _session, socket) do
@@ -8,21 +11,17 @@ defmodule KriterionWeb.AuditLive.Index do
   def render(assigns) do
     ~H"""
     <div class="min-h-screen bg-slate-50">
-      <.app_header current_page="audit" />
+      <.app_header current_page="audit" current_user={@current_user} />
 
       <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h2 class="text-2xl font-bold text-slate-900 tracking-tight mb-6">
           Audit Log
         </h2>
         <div class="bg-white rounded-lg border border-slate-200 p-8 text-center">
-          <p class="text-slate-600">Audit log view coming soon...</p>
+          <p class="text-slate-600">Audit log coming soon...</p>
         </div>
       </main>
     </div>
     """
-  end
-
-  def handle_event("lock", _, socket) do
-    {:noreply, push_navigate(socket, to: ~p"/unlock")}
   end
 end

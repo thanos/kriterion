@@ -19,6 +19,7 @@ defmodule KriterionWeb.AssignmentLive.Show do
      socket
      |> assign(:assignment, assignment)
      |> assign(:candidates, candidates)
+     |> assign(:current_user, socket.assigns.current_scope.user)
      |> assign(:page_title, assignment.title)
      |> assign(:active_tab, "overview")
      |> allow_upload(:spec, accept: ~w(.pdf .doc .docx .txt .md), max_entries: 1)
@@ -28,7 +29,7 @@ defmodule KriterionWeb.AssignmentLive.Show do
   def render(assigns) do
     ~H"""
     <div class="min-h-screen bg-slate-50">
-      <.app_header current_page="assignments" />
+      <.app_header current_page="assignments" current_user={@current_user} />
 
       <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div class="mb-6 flex items-center justify-between">
@@ -267,6 +268,15 @@ defmodule KriterionWeb.AssignmentLive.Show do
                             </div>
                           </div>
                           <div class="flex items-center gap-2">
+                            <%= if candidate.status == "pending" do %>
+                              <button
+                                phx-click="analyze_candidate"
+                                phx-value-id={candidate.id}
+                                class="px-3 py-1.5 text-sm font-medium text-emerald-600 hover:bg-emerald-50 rounded-md transition-colors"
+                              >
+                                Analyze
+                              </button>
+                            <% end %>
                             <button
                               phx-click="view_candidate"
                               phx-value-id={candidate.id}
@@ -358,16 +368,32 @@ defmodule KriterionWeb.AssignmentLive.Show do
      |> assign(:active_tab, "overview")}
   end
 
-  def handle_event("lock", _, socket) do
-    {:noreply, push_navigate(socket, to: ~p"/unlock")}
-  end
-
   def handle_event("new_candidate", _, socket) do
     {:noreply, push_navigate(socket, to: ~p"/assignments/#{socket.assigns.assignment.id}/candidates/new")}
   end
 
   def handle_event("view_candidate", %{"id" => id}, socket) do
     {:noreply, push_navigate(socket, to: ~p"/assignments/#{socket.assigns.assignment.id}/candidates/#{id}")}
+  end
+
+  def handle_event("analyze_candidate", %{"id" => id}, socket) do
+    candidate = Candidates.get_candidate!(id)
+
+    if Kriterion.LLM.configured?() do
+      %{assignment_id: socket.assigns.assignment.id, candidate_id: String.to_integer(id)}
+      |> Kriterion.Workers.CandidateAnalyzeWorker.new()
+      |> Oban.insert()
+
+      Candidates.update_candidate(candidate, %{status: "analyzing"})
+      candidates = Candidates.list_candidates(socket.assigns.assignment.id)
+
+      {:noreply,
+       socket
+       |> assign(:candidates, candidates)
+       |> put_flash(:info, "Analysis started for #{candidate.display_name}")}
+    else
+      {:noreply, put_flash(socket, :error, "LLM not configured. Set OPENAI_API_KEY environment variable.")}
+    end
   end
 
   def handle_event("delete_candidate", %{"id" => id}, socket) do

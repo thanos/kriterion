@@ -12,32 +12,54 @@ defmodule Kriterion.Assignments do
   alias Kriterion.Assignments.Assignment
 
   @doc """
-  Returns the list of assignments.
+  Returns the list of assignments for a specific user.
 
   ## Examples
 
-      iex> list_assignments()
+      iex> list_assignments(user_id)
       [%Assignment{}, ...]
 
   """
-  @spec list_assignments() :: [Assignment.t()]
-  def list_assignments do
-    Repo.all(Assignment)
+  @spec list_assignments(integer()) :: [Assignment.t()]
+  def list_assignments(user_id) do
+    from(a in Assignment, 
+      where: a.user_id == ^user_id,
+      order_by: [desc: a.updated_at]
+    )
+    |> Repo.all()
   end
 
   @doc """
-  Returns the list of assignments filtered by status.
+  Returns the list of assignments filtered by status for a specific user.
 
   ## Examples
 
-      iex> list_assignments_by_status("active")
+      iex> list_assignments_by_status(user_id, "active")
       [%Assignment{status: "active"}, ...]
 
   """
-  @spec list_assignments_by_status(String.t()) :: [Assignment.t()]
-  def list_assignments_by_status(status) do
-    from(a in Assignment, where: a.status == ^status, order_by: [desc: a.updated_at])
+  @spec list_assignments_by_status(integer(), String.t()) :: [Assignment.t()]
+  def list_assignments_by_status(user_id, status) do
+    from(a in Assignment, 
+      where: a.user_id == ^user_id and a.status == ^status,
+      order_by: [desc: a.updated_at]
+    )
     |> Repo.all()
+  end
+
+  @doc """
+  Gets a single assignment, ensuring it belongs to the user.
+
+  ## Examples
+
+      iex> get_user_assignment!(user_id, 123)
+      %Assignment{}
+
+  """
+  @spec get_user_assignment!(integer(), integer()) :: Assignment.t()
+  def get_user_assignment!(user_id, id) do
+    from(a in Assignment, where: a.id == ^id and a.user_id == ^user_id)
+    |> Repo.one!()
   end
 
   @doc """

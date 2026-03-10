@@ -502,9 +502,10 @@ defmodule KriterionWeb.CoreComponents do
   end
 
   @doc """
-  Renders the application header with navigation and lock controls.
+  Renders the application header with navigation and user controls.
   """
   attr :current_page, :string, default: "assignments"
+  attr :current_user, Kriterion.Accounts.User, required: true
 
   def app_header(assigns) do
     ~H"""
@@ -512,14 +513,14 @@ defmodule KriterionWeb.CoreComponents do
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16">
           <div class="flex items-center gap-8">
-            <div class="flex items-center gap-3">
+            <.link navigate={~p"/"} class="flex items-center gap-3">
               <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
                 <.icon name="hero-shield-check" class="w-5 h-5 text-white" />
               </div>
               <h1 class="text-xl font-bold text-slate-900 tracking-tight">
                 Kriterion
               </h1>
-            </div>
+            </.link>
 
             <nav class="hidden md:flex items-center gap-1">
               <.link
@@ -561,23 +562,33 @@ defmodule KriterionWeb.CoreComponents do
             </nav>
           </div>
 
-          <div class="flex items-center gap-3">
-            <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-full">
-              <.icon name="hero-lock-open" class="w-4 h-4 text-emerald-600" />
-              <span class="text-xs font-medium text-emerald-900">Unlocked</span>
+          <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2 text-sm text-slate-600">
+              <.icon name="hero-user-circle" class="w-5 h-5" />
+              <span>{@current_user.full_name || @current_user.email}</span>
+              <%= if @current_user.role == "admin" do %>
+                <span class="ml-2 px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-700 rounded-full">
+                  Admin
+                </span>
+              <% end %>
             </div>
 
-            <button class="p-2 hover:bg-slate-100 rounded-md transition-colors">
-              <.icon name="hero-cog-6-tooth" class="w-5 h-5 text-slate-600" />
-            </button>
-
-            <button
-              phx-click="lock"
-              class="p-2 hover:bg-red-50 rounded-md transition-colors group"
-              title="Lock Application"
+            <.link
+              navigate={~p"/users/settings"}
+              class="p-2 hover:bg-slate-100 rounded-md transition-colors"
+              title="Settings"
             >
-              <.icon name="hero-lock-closed" class="w-5 h-5 text-slate-600 group-hover:text-red-600" />
-            </button>
+              <.icon name="hero-cog-6-tooth" class="w-5 h-5 text-slate-600" />
+            </.link>
+
+            <.link
+              href={~p"/users/log-out"}
+              method="delete"
+              class="p-2 hover:bg-red-50 rounded-md transition-colors group"
+              title="Log out"
+            >
+              <.icon name="hero-arrow-right-on-rectangle" class="w-5 h-5 text-slate-600 group-hover:text-red-600" />
+            </.link>
           </div>
         </div>
       </div>
