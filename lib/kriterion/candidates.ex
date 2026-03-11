@@ -151,4 +151,63 @@ defmodule Kriterion.Candidates do
     from(c in Candidate, where: c.assignment_id == ^assignment_id, select: count(c.id))
     |> Repo.one()
   end
+
+  @doc """
+  Links an artifact to a candidate.
+  """
+  def add_artifact_to_candidate(candidate_id, artifact_id, artifact_role \\ "resume") do
+    alias Kriterion.Candidates.CandidateArtifact
+    
+    %CandidateArtifact{}
+    |> CandidateArtifact.changeset(%{
+      candidate_id: candidate_id,
+      artifact_id: artifact_id,
+      artifact_role: artifact_role
+    })
+    |> Repo.insert()
+  end
+
+  @doc """
+  Gets all artifacts for a candidate.
+  """
+  def list_candidate_artifacts(candidate_id) do
+    alias Kriterion.Candidates.CandidateArtifact
+    
+    from(ca in CandidateArtifact,
+      where: ca.candidate_id == ^candidate_id,
+      preload: [:artifact],
+      order_by: [desc: ca.inserted_at]
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Gets artifacts of a specific role for a candidate.
+  """
+  def list_candidate_artifacts_by_role(candidate_id, artifact_role) do
+    alias Kriterion.Candidates.CandidateArtifact
+    
+    from(ca in CandidateArtifact,
+      where: ca.candidate_id == ^candidate_id and ca.artifact_role == ^artifact_role,
+      preload: [:artifact],
+      order_by: [desc: ca.inserted_at]
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Deletes an artifact link from a candidate.
+  """
+  def remove_artifact_from_candidate(candidate_id, artifact_id) do
+    alias Kriterion.Candidates.CandidateArtifact
+    
+    from(ca in CandidateArtifact,
+      where: ca.candidate_id == ^candidate_id and ca.artifact_id == ^artifact_id
+    )
+    |> Repo.one()
+    |> case do
+      nil -> {:error, :not_found}
+      candidate_artifact -> Repo.delete(candidate_artifact)
+    end
+  end
 end
